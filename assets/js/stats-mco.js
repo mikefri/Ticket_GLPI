@@ -24,6 +24,7 @@ const PALETTE = ['#0ea5a5', '#1d4ed8', '#eab308', '#ef4444', '#22c55e', '#a855f7
 // ─── State ──────────────────────────────────────────────────────────────────
 let allTickets = [];
 let selectedYear = new Date().getFullYear();
+let selectedScope = 'all'; // 'all' | 'national' | 'local'
 const charts = {};
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -46,6 +47,11 @@ function closedDate(t) {
   if (t.status !== 'Fermé') return null;
   return toDate(t.closedAt) || toDate(t.updatedAt) || toDate(t.createdAt);
 }
+
+const isNational = (t) => t.isNational === true;
+const inScope = (t) =>
+  selectedScope === 'all' ? true :
+  selectedScope === 'national' ? isNational(t) : !isNational(t);
 
 function pct(n, total) {
   return total ? `${Math.round((n / total) * 1000) / 10} %` : '–';
@@ -75,11 +81,13 @@ function compute(year) {
   const now = new Date();
   const lastMonth = (year === now.getFullYear()) ? now.getMonth() : 11;
 
-  // Tickets créés dans l'année
-  const created = allTickets.filter(t => {
+  // Tickets créés dans l'année (tous périmètres) puis filtrés selon le périmètre choisi
+  const createdAll = allTickets.filter(t => {
     const d = toDate(t.createdAt);
     return d && d.getFullYear() === year;
   });
+  const created = createdAll.filter(inScope);
+  const pool = allTickets.filter(inScope);
 
   // Statuts (tickets créés dans l'année)
   const byStatus = Object.fromEntries(STATUSES.map(s => [s, 0]));
@@ -96,7 +104,7 @@ function compute(year) {
     if (monthly[m].status[t.status] !== undefined) monthly[m].status[t.status]++;
   });
   // Clôturés dans l'année (quelle que soit la date de création)
-  allTickets.forEach(t => {
+  pool.forEach(t => {
     const d = closedDate(t);
     if (d && d.getFullYear() === year) monthly[d.getMonth()].closed++;
   });
@@ -132,9 +140,19 @@ function compute(year) {
   const avgDelay = delays.length ? delays.reduce((a, b) => a + b, 0) / delays.length : null;
 
   // Stock en cours, toutes années confondues
-  const stock = allTickets.filter(t => t.status === 'Ouvert' || t.status === 'En cours' || t.status === 'En attente').length;
+  const stock = pool.filter(t => t.status === 'Ouvert' || t.status === 'En cours' || t.status === 'En attente').length;
 
-  return { year, lastMonth, created, byStatus, monthly, weekLabels, weekValues, byCat, avgDelay, stock };
+  // Nationaux vs locaux (indépendant du filtre de périmètre)
+  const scopeMonthly = MONTHS.map(() => ({ national: 0, local: 0 }));
+  const nationalTickets = createdAll.filter(isNational);
+  createdAll.forEach(t => {
+    const m = toDate(t.createdAt).getMonth();
+    scopeMonthly[m][isNational(t) ? 'national' : 'local']++;
+  });
+  const nationalByStatus = Object.fromEntries(STATUSES.map(s => [s, 0]));
+  nationalTickets.forEach(t => { if (nationalByStatus[t.status] !== undefined) nationalByStatus[t.status]++; });
+
+  return { year, lastMonth, created, createdAll, nationalTickets, nationalByStatus, scopeMonthly, byStatus, monthly, weekLabels, weekValues, byCat, avgDelay, stock };
 }
 
 // ─── Rendu ──────────────────────────────────────────────────────────────────
@@ -166,6 +184,10 @@ function render() {
   $('kpi-delay').textContent = r.avgDelay === null ? '–' : `${r.avgDelay.toFixed(1).replace('.', ',')} j`;
   $('kpi-avg-month').textContent = (total / months).toFixed(1).replace('.', ',') + ' / mois';
   $('kpi-stock').textContent = r.stock;
+
+  // KPI nationaux (sur l'ensemble des tickets de l'année)
+  $('kpi-national').textContent = r.nationalTickets.length;
+  $('kpi-national-sub').textContent = `${pct(r.nationalTickets.length, r.createdAll.length)} des tickets ${selectedYear}`;
 
   // Graphique mensuel : créés vs clôturés
   mkChart('chartMonthly', {
@@ -269,7 +291,90 @@ function render() {
     }
   });
 
+  // Nationaux vs locaux par mois
+  mkChart('chartScope', {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Nationaux', data: r.scopeMonthly.slice(0, months).map(m => m.national), backgroundColor: '#1d4ed8' },
+        { label: 'Locaux', data: r.scopeMonthly.slice(0, months).map(m => m.local), backgroundColor: '#90caf9' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { x: { stacked: true }, y: { stacked: true, ...intAxis } },
+      plugins: { legend: { position: 'bottom' } }
+    }
+  });
+
+  // Statuts des tickets nationaux
+  const nTotal = r.nationalTickets.length;
+  mkChart('chartNationalStatus', {
+    type: 'doughnut',
+    data: {
+      labels: STATUSES,
+      datasets: [{ data: STATUSES.map(s => r.nationalByStatus[s]), backgroundColor: STATUSES.map(s => STATUS_COLORS[s]) }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' },
+        tooltip: { callbacks: { label: (c) => `${c.label} : ${c.parsed} (${pct(c.parsed, nTotal)})` } }
+      }
+    }
+  });
+
+  renderNationalList(r);
   renderTable(r, months);
+}
+
+function renderNationalList(r) {
+  const tbody = document.querySelector('#table-national tbody');
+  tbody.innerHTML = '';
+  $('national-count').textContent = r.nationalTickets.length;
+
+  if (!r.nationalTickets.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">Aucun ticket national sur cette période</td></tr>';
+    return;
+  }
+
+  const now = Date.now();
+  const rows = [...r.nationalTickets].sort((a, b) => toDate(b.createdAt) - toDate(a.createdAt));
+  rows.forEach(t => {
+    const c = toDate(t.createdAt);
+    const done = t.status === 'Résolu' || t.status === 'Fermé';
+    const e = endDate(t);
+    const age = Math.max(0, Math.floor(((done && e ? e.getTime() : now) - c.getTime()) / 86400000));
+
+    const tr = document.createElement('tr');
+    const tdId = document.createElement('td');
+    const a = document.createElement('a');
+    a.href = `ticket-detail.html?id=${t.id}`;
+    a.textContent = t.id.substring(0, 5);
+    a.title = t.id;
+    tdId.appendChild(a);
+
+    const tdTitle = document.createElement('td');
+    tdTitle.textContent = t.title || 'Sans titre';
+    const tdCat = document.createElement('td');
+    tdCat.textContent = t.category || '–';
+    const tdDate = document.createElement('td');
+    tdDate.textContent = c.toLocaleDateString('fr-FR');
+    const tdStatus = document.createElement('td');
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.style.background = STATUS_COLORS[t.status] || '#888';
+    badge.style.color = t.status === 'En attente' ? '#000' : '#fff';
+    badge.textContent = t.status || '–';
+    tdStatus.appendChild(badge);
+    const tdAge = document.createElement('td');
+    tdAge.className = 'text-end';
+    tdAge.textContent = age;
+
+    tr.append(tdId, tdTitle, tdCat, tdDate, tdStatus, tdAge);
+    tbody.appendChild(tr);
+  });
 }
 
 function renderTable(r, months) {
@@ -337,6 +442,10 @@ async function loadData() {
 // ─── Événements ─────────────────────────────────────────────────────────────
 $('year-select')?.addEventListener('change', (e) => {
   selectedYear = parseInt(e.target.value, 10);
+  render();
+});
+$('scope-select')?.addEventListener('change', (e) => {
+  selectedScope = e.target.value;
   render();
 });
 $('btn-refresh')?.addEventListener('click', async () => {

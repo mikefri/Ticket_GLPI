@@ -57,6 +57,12 @@
     <div class="d-flex align-items-center gap-2 no-print">
       <label for="year-select" class="small text-muted mb-0">Année</label>
       <select id="year-select" class="form-select form-select-sm" style="width:auto"></select>
+      <label for="scope-select" class="small text-muted mb-0 ms-2">Périmètre</label>
+      <select id="scope-select" class="form-select form-select-sm" style="width:auto">
+        <option value="all">Tous les tickets</option>
+        <option value="national">Nationaux uniquement</option>
+        <option value="local">Locaux uniquement</option>
+      </select>
       <button class="btn btn-sm btn-outline-secondary" id="btn-refresh"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
       <button class="btn btn-sm btn-outline-primary" id="btn-print"><i class="bi bi-printer"></i> Imprimer / PDF</button>
     </div>
@@ -86,17 +92,20 @@
 
   <!-- KPIs secondaires -->
   <div class="row g-3 mb-3">
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col">
       <div class="kpi-mini"><span class="kpi-mini-label">Taux de résolution</span><span class="kpi-mini-value" id="kpi-rate">–</span></div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col">
       <div class="kpi-mini"><span class="kpi-mini-label">Délai moyen de résolution</span><span class="kpi-mini-value" id="kpi-delay">–</span></div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col">
       <div class="kpi-mini"><span class="kpi-mini-label">Moyenne mensuelle</span><span class="kpi-mini-value" id="kpi-avg-month">–</span></div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col">
       <div class="kpi-mini"><span class="kpi-mini-label">Stock en cours (toutes années)</span><span class="kpi-mini-value" id="kpi-stock">–</span></div>
+    </div>
+    <div class="col-6 col">
+      <div class="kpi-mini kpi-mini-national"><span class="kpi-mini-label"><i class="bi bi-globe-americas me-1"></i>Tickets nationaux</span><span class="kpi-mini-value" id="kpi-national">–</span><span class="kpi-sub" id="kpi-national-sub">&nbsp;</span></div>
     </div>
   </div>
 
@@ -143,6 +152,34 @@
         <div class="card-header">Évolution mensuelle par statut actuel</div>
         <div class="card-body"><div class="chart-box chart-box-sm"><canvas id="chartStacked"></canvas></div></div>
       </div>
+    </div>
+  </div>
+
+  <!-- Demandes nationales -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-xl-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-globe-americas me-1"></i>Nationaux vs locaux par mois</div>
+        <div class="card-body"><div class="chart-box chart-box-sm"><canvas id="chartScope"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-12 col-xl-6">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-globe-americas me-1"></i>Statuts des tickets nationaux</div>
+        <div class="card-body"><div class="chart-box chart-box-sm"><canvas id="chartNationalStatus"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <div class="card-header"><i class="bi bi-globe-americas me-1"></i>Liste des tickets nationaux <span class="badge bg-secondary ms-1" id="national-count">0</span></div>
+    <div class="table-responsive" style="max-height:360px;overflow:auto">
+      <table class="table table-sm table-striped mb-0 align-middle" id="table-national">
+        <thead class="table-light" style="position:sticky;top:0">
+          <tr><th>ID</th><th>Titre</th><th>Catégorie</th><th>Créé le</th><th>Statut</th><th class="text-end">Âge (j)</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
     </div>
   </div>
 

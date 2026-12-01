@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Méthodes Logistiques – Tableau de bord MCO</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/stats-mco.css">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg sncftop no-print">
+  <div class="container-fluid">
+    <a class="navbar-brand d-flex align-items-center" href="index.html">
+      <img src="assets/img/GLPI.png" alt="Logo" class="brand-logo"/>
+      <span class="ms-2">Centre d'assistance</span>
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarsMain"
+            aria-controls="navbarsMain" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon" style="filter: invert(1)"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarsMain">
+      <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+        <li class="nav-item"><a class="nav-link" href="index.html">Demander une assistance</a></li>
+        <li class="nav-item"><a class="nav-link" href="tickets.html">Mes demandes d'assistance</a></li>
+        <li class="nav-item"><a class="nav-link" href="profil.html">Mon profil</a></li>
+        <li class="nav-item"><a class="nav-link" href="meetings.html">Réunions</a></li>
+        <li class="nav-item d-none" id="nav-admin"><a class="nav-link" href="admin.html">Administration</a></li>
+        <li class="nav-item d-none" id="nav-users"><a class="nav-link" href="users.html">Utilisateurs &amp; Rôles</a></li>
+        <li class="nav-item d-none" id="nav-stats"><a class="nav-link" href="stats-v2.html">Statistiques</a></li>
+        <li class="nav-item d-none" id="nav-stats-tech"><a class="nav-link" href="stats-tech.html">Statistiques Tech</a></li>
+        <li class="nav-item d-none" id="nav-stats-mco"><a class="nav-link active" href="stats-mco.html">MCO</a></li>
+      </ul>
+      <div class="d-flex align-items-center gap-2">
+        <span id="badge-admin" class="badge rounded-pill bg-warning text-dark ms-1 d-none">
+          <i class="bi bi-shield-lock-fill me-1"></i>Admin
+        </span>
+        <a href="login.html" id="btn-login" class="btn btn-light btn-sm">Se connecter</a>
+        <button id="btn-logout" class="btn btn-outline-light btn-sm d-none">Se déconnecter</button>
+        <div id="avatar" class="avatar-circle ms-2 d-none"></div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="container-fluid my-3 px-4 mco-page">
+
+  <!-- En-tête -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h4 class="mb-0 stats-title"><i class="bi bi-bar-chart-line me-2"></i>Tableau de bord MCO – Tickets</h4>
+      <small class="text-muted" id="mco-subtitle">Chargement…</small>
+    </div>
+    <div class="d-flex align-items-center gap-2 no-print">
+      <label for="year-select" class="small text-muted mb-0">Année</label>
+      <select id="year-select" class="form-select form-select-sm" style="width:auto"></select>
+      <button class="btn btn-sm btn-outline-secondary" id="btn-refresh"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
+      <button class="btn btn-sm btn-outline-primary" id="btn-print"><i class="bi bi-printer"></i> Imprimer / PDF</button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="kpi kpi-total"><div class="kpi-value" id="kpi-created">–</div><div class="kpi-label">Tickets créés</div><div class="kpi-sub" id="kpi-created-sub">depuis le 1er janvier</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="kpi kpi-open"><div class="kpi-value" id="kpi-open">–</div><div class="kpi-label">Ouverts</div><div class="kpi-sub" id="kpi-open-pct">&nbsp;</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="kpi kpi-progress"><div class="kpi-value" id="kpi-progress">–</div><div class="kpi-label">En cours</div><div class="kpi-sub" id="kpi-progress-pct">&nbsp;</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="kpi kpi-wait"><div class="kpi-value" id="kpi-wait">–</div><div class="kpi-label">En attente</div><div class="kpi-sub" id="kpi-wait-pct">&nbsp;</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="kpi kpi-solved"><div class="kpi-value" id="kpi-solved">–</div><div class="kpi-label">Résolus</div><div class="kpi-sub" id="kpi-solved-pct">&nbsp;</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="kpi kpi-closed"><div class="kpi-value" id="kpi-closed">–</div><div class="kpi-label">Fermés</div><div class="kpi-sub" id="kpi-closed-pct">&nbsp;</div></div>
+    </div>
+  </div>
+
+  <!-- KPIs secondaires -->
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+      <div class="kpi-mini"><span class="kpi-mini-label">Taux de résolution</span><span class="kpi-mini-value" id="kpi-rate">–</span></div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="kpi-mini"><span class="kpi-mini-label">Délai moyen de résolution</span><span class="kpi-mini-value" id="kpi-delay">–</span></div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="kpi-mini"><span class="kpi-mini-label">Moyenne mensuelle</span><span class="kpi-mini-value" id="kpi-avg-month">–</span></div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="kpi-mini"><span class="kpi-mini-label">Stock en cours (toutes années)</span><span class="kpi-mini-value" id="kpi-stock">–</span></div>
+    </div>
+  </div>
+
+  <!-- Graphiques -->
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-xl-8">
+      <div class="card h-100">
+        <div class="card-header">Évolution mensuelle : créés vs clôturés</div>
+        <div class="card-body"><div class="chart-box"><canvas id="chartMonthly"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="card h-100">
+        <div class="card-header">Répartition par statut</div>
+        <div class="card-body"><div class="chart-box"><canvas id="chartStatus"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-xl-6">
+      <div class="card h-100">
+        <div class="card-header">Cumul des tickets créés / clôturés</div>
+        <div class="card-body"><div class="chart-box"><canvas id="chartCumul"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-12 col-xl-6">
+      <div class="card h-100">
+        <div class="card-header">Évolution hebdomadaire des créations</div>
+        <div class="card-body"><div class="chart-box"><canvas id="chartWeekly"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-md-6">
+      <div class="card h-100">
+        <div class="card-header">Par catégorie</div>
+        <div class="card-body"><div class="chart-box chart-box-sm"><canvas id="chartCategory"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6">
+      <div class="card h-100">
+        <div class="card-header">Évolution mensuelle par statut actuel</div>
+        <div class="card-body"><div class="chart-box chart-box-sm"><canvas id="chartStacked"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tableau mensuel -->
+  <div class="card mb-4">
+    <div class="card-header">Détail mensuel</div>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped mb-0 text-center align-middle" id="table-monthly">
+        <thead>
+          <tr>
+            <th class="text-start">Mois</th><th>Créés</th><th>Clôturés</th><th>Solde</th>
+            <th>Ouvert</th><th>En cours</th><th>En attente</th><th>Résolu</th><th>Fermé</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3 no-print">
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
+    <div class="toast-header">
+      <strong class="me-auto">MCO</strong>
+      <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Fermer"></button>
+    </div>
+    <div id="toast-body" class="toast-body">Message…</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script type="module" src="assets/js/stats-mco.js"></script>
+<script type="module" src="assets/js/session-guard.js"></script>
+
+</body>
+</html>

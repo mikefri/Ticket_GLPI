@@ -1,0 +1,41 @@
+/* ===== Tableau de bord MCO ===== */
+.stats-title { font-weight: 600; color: #333; }
+
+.kpi {
+  background: #2d2d2d; color: #fff; border-radius: 6px; padding: 14px 12px;
+  text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.15); height: 100%;
+  border-top: 4px solid #888;
+}
+.kpi-value { font-size: 2.4rem; font-weight: 700; line-height: 1.1; }
+.kpi-label { font-size: .95rem; font-weight: 600; }
+.kpi-sub   { font-size: .75rem; opacity: .7; min-height: 1em; }
+.kpi-total    { border-top-color: #4a9eff; }
+.kpi-open     { border-top-color: #ef5350; }
+.kpi-progress { border-top-color: #ff8c42; }
+.kpi-wait     { border-top-color: #ffc107; }
+.kpi-solved   { border-top-color: #4caf50; }
+.kpi-closed   { border-top-color: #9e9e9e; }
+
+.kpi-mini {
+  background: #fff; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 14px;
+  display: flex; flex-direction: column; height: 100%;
+}
+.kpi-mini-label { font-size: .75rem; color: #6c757d; text-transform: uppercase; letter-spacing: .03em; }
+.kpi-mini-value { font-size: 1.5rem; font-weight: 700; color: #212529; }
+
+.card-header { font-weight: 600; background: #f8f9fa; }
+.chart-box { position: relative; height: 320px; }
+.chart-box-sm { height: 260px; }
+
+#table-monthly tfoot td { font-weight: 700; background: #e9ecef; }
+#table-monthly td.neg { color: #c62828; }
+#table-monthly td.pos { color: #2e7d32; }
+
+@media print {
+  .no-print, nav.navbar { display: none !important; }
+  body { background: #fff; }
+  .card, .kpi, .kpi-mini { break-inside: avoid; box-shadow: none; }
+  .kpi { background: #fff; color: #000; border: 1px solid #999; border-top-width: 4px; }
+  .chart-box { height: 260px; }
+  @page { size: A4 landscape; margin: 10mm; }
+}

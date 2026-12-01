@@ -23,6 +23,10 @@
 .kpi-mini-label { font-size: .75rem; color: #6c757d; text-transform: uppercase; letter-spacing: .03em; }
 .kpi-mini-value { font-size: 1.5rem; font-weight: 700; color: #212529; }
 
+.kpi-mini-national { border-left: 4px solid #1d4ed8; }
+.kpi-mini .kpi-sub { color: #6c757d; opacity: 1; }
+#table-national a { text-decoration: none; }
+
 .card-header { font-weight: 600; background: #f8f9fa; }
 .chart-box { position: relative; height: 320px; }
 .chart-box-sm { height: 260px; }

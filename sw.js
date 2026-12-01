@@ -1,4 +1,4 @@
-const CACHE_NAME = 'Ticket_GLPI_V1.1.2';
+const CACHE_NAME = 'Ticket_GLPI_V1.1.3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
